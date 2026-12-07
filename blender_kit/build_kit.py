@@ -11,11 +11,14 @@ Re-running replaces only the collections this script made; nothing else in
 the scene is touched. Tested with Blender 5.2 LTS.
 
 Conventions (match kit.json):
-  - 1 cell = 2 m. Plan north is Blender +Y, east is +X, up is +Z.
+  - 1 cell = one 5 ft square of the D&D grid. Every size below is in feet;
+    meshes are written at true size (1 Blender unit = 1 m, so 5 ft = 1.524)
+    and the scene displays feet. Plan north is Blender +Y, east +X, up +Z.
   - Each piece's origin is the centre of its first cell at floor level.
     Multi-cell pieces extend east (+X) and south (-Y) from there.
   - A plan rotation of r clockwise quarter-turns is rotation_euler.z = -r * pi/2.
-  - Walls are 0.2 m thick and sit inside their cell, so cell edges stay clean.
+  - Walls are 6 in thick and sit inside their cell, so cell edges stay clean
+    and a corridor square has 4 ft of clear floor.
   - Door assemblies mount on the empty named "<piece>.socket_door"; the
     opening runs along the socket's local X axis.
 """
@@ -28,15 +31,17 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 # ---- manifest values --------------------------------------------------------
-CELL = 2.0
+# All lengths in feet. FT converts to Blender units (metres) when meshes are written.
+FT = 0.3048
+CELL = 5.0                 # one D&D grid square
 H = CELL / 2
-WALL_H = 3.2
-WALL_T = 0.2
-FLOOR_T = 0.1
-DOOR_W, DOOR_H = 1.6, 2.4
-RECESS_W, RECESS_D, RECESS_H = 1.2, 0.6, 2.0
-PILLAR_R = 0.3
-STAIR_DROP = 1.4  # stair pieces descend below the floor toward their exit
+WALL_H = 10.0
+WALL_T = 0.5
+FLOOR_T = 0.25
+DOOR_W, DOOR_H = 4.0, 7.0  # opening; 3.5 ft clear inside the frame
+RECESS_W, RECESS_D, RECESS_H = 3.0, 1.5, 6.0
+PILLAR_R = 1.0             # 2 ft column, 2.5 ft base, set on a grid point
+STAIR_DROP = 3.5           # six 7 in risers down toward the exit
 TAG = "kit_generated"
 
 # Connector per side, N E S W, at rotation 0: o open, w wall, d door, x exit.
@@ -158,6 +163,7 @@ def builds_corner(spec, t):
 
 def new_object(name, bm, coll, mats):
     me = bpy.data.meshes.new(name)
+    bmesh.ops.scale(bm, vec=(FT, FT, FT), verts=bm.verts)
     bm.to_mesh(me)
     bm.free()
     me[TAG] = True
@@ -169,11 +175,16 @@ def new_object(name, bm, coll, mats):
     return ob
 
 
-def empty(name, coll, parent, loc, rot_z=0.0, size=0.4):
+def m(v):
+    """Feet to Blender units."""
+    return tuple(c * FT for c in v)
+
+
+def empty(name, coll, parent, loc, rot_z=0.0, size=1.0):
     e = bpy.data.objects.new(name, None)
     e.empty_display_type = "ARROWS"
-    e.empty_display_size = size
-    e.location = loc
+    e.empty_display_size = size * FT
+    e.location = m(loc)
     e.rotation_euler.z = rot_z
     e.parent = parent
     e[TAG] = True
@@ -181,13 +192,13 @@ def empty(name, coll, parent, loc, rot_z=0.0, size=0.4):
     return e
 
 
-def label(text, coll, loc, size=0.32):
+def label(text, coll, loc, size=0.9):
     cu = bpy.data.curves.new(text, "FONT")
     cu.body = text
-    cu.size = size
+    cu.size = size * FT
     cu[TAG] = True
     ob = bpy.data.objects.new("label." + text, cu)
-    ob.location = loc
+    ob.location = m(loc)
     ob[TAG] = True
     coll.objects.link(ob)
     return ob
@@ -267,16 +278,16 @@ def build_piece_mesh(spec):
             if spec.get("neck"):
                 sockets.append(("socket_door", (cx, cy, 0), 0.0))
             if spec["fam"] == "stair":
-                box(bm, cx - H, cx + H, cy - H, cy - 0.4, -FLOOR_T, 0, "kit_floor")
-                steps, top, bottom = 6, -0.4, H
+                box(bm, cx - H, cx + H, cy - H, cy - 1.0, -FLOOR_T, 0, "kit_floor")
+                steps, top, bottom = 6, -1.0, H
                 depth = (bottom - top) / steps
                 for i in range(steps):
                     y0 = cy + top + i * depth
-                    box(bm, cx - H + WALL_T, cx + H - WALL_T, y0, y0 + depth, -STAIR_DROP, -(i + 1) * 0.18, "kit_trim")
+                    box(bm, cx - H + WALL_T, cx + H - WALL_T, y0, y0 + depth, -STAIR_DROP, -(i + 1) * STAIR_DROP / steps, "kit_trim")
     if spec.get("dais"):
         # half-round two-step platform against the middle of the north edge
         c = Vector((CELL * (w - 1) / 2, H))
-        for r, z in ((2.7, 0.15), (2.0, 0.3)):
+        for r, z in ((6.5, 0.5), (5.0, 1.0)):
             pts = [(c.x + r * math.cos(a), c.y - r * math.sin(a))
                    for a in [math.pi * i / 24 for i in range(25)]]
             prism(bm, list(reversed(pts)), 0, z)
@@ -292,7 +303,7 @@ def check_piece(spec, bm):
 
     def hit(origin, d, z):
         o = Vector((origin.x, origin.y, z))
-        loc, *_ = tree.ray_cast(o, Vector((DIRS[d].x, DIRS[d].y, 0)), H + 0.01)
+        loc, *_ = tree.ray_cast(o, Vector((DIRS[d].x, DIRS[d].y, 0)), H + 0.05)
         return loc is not None
 
     for v in range(h):
@@ -305,14 +316,14 @@ def check_piece(spec, bm):
                 along = Vector((DIRS[d].y, -DIRS[d].x))  # clockwise along the edge
                 at = lambda a: centre + along * a
                 name = "NESW"[d]
-                if t == "w" and not any(hit(at(a), d, 1.5) for a in (-0.7, 0, 0.7)):
+                if t == "w" and not any(hit(at(a), d, 5.0) for a in (-1.75, 0, 1.75)):
                     problems.append(f"cell ({u},{v}) {name}: declared wall, no wall found")
-                elif t in "ox" and any(hit(at(a), d, 1.5) for a in (-0.5, 0, 0.5)):
+                elif t in "ox" and any(hit(at(a), d, 5.0) for a in (-1.25, 0, 1.25)):
                     problems.append(f"cell ({u},{v}) {name}: declared {t}, but something blocks it")
                 elif t == "d":
-                    if hit(at(0), d, 1.2):
+                    if hit(at(0), d, 4.0):
                         problems.append(f"cell ({u},{v}) {name}: doorway is blocked")
-                    if spec["fam"] == "room" and not hit(at(0), d, 2.8):
+                    if spec["fam"] == "room" and not hit(at(0), d, 8.5):
                         problems.append(f"cell ({u},{v}) {name}: no lintel above the doorway")
     # geometry must stay inside the footprint, except a recess reaching behind its wall
     xs = [v.co.x for v in bm.verts]
@@ -326,52 +337,52 @@ def check_piece(spec, bm):
 # ---- door assemblies, pillar, props ----------------------------------------------
 def door_assembly(kind, coll, loc):
     """Frame plus moving parts as separate objects; opening runs along local X."""
-    dw, fw = DOOR_W / 2, 0.1
+    dw, fw, fd = DOOR_W / 2, 0.25, 0.3
     bm = bmesh.new()
     if kind != "secret":
-        box(bm, -dw, -dw + fw, -0.12, 0.12, 0, DOOR_H, "kit_wood")
-        box(bm, dw - fw, dw, -0.12, 0.12, 0, DOOR_H, "kit_wood")
+        box(bm, -dw, -dw + fw, -fd, fd, 0, DOOR_H, "kit_wood")
+        box(bm, dw - fw, dw, -fd, fd, 0, DOOR_H, "kit_wood")
     if kind in ("door", "locked", "portcullis"):
-        box(bm, -dw, dw, -0.12, 0.12, DOOR_H - 0.1, DOOR_H, "kit_wood")
+        box(bm, -dw, dw, -fd, fd, DOOR_H - fw, DOOR_H, "kit_wood")
     if kind == "arch":
         r0, r1, zc, n = dw - fw, dw, DOOR_H - dw, 10
         for i in range(n):
             a0, a1 = math.pi * i / n, math.pi * (i + 1) / n
             pts = [(r1 * math.cos(a0), zc + r1 * math.sin(a0)), (r1 * math.cos(a1), zc + r1 * math.sin(a1)),
                    (r0 * math.cos(a1), zc + r0 * math.sin(a1)), (r0 * math.cos(a0), zc + r0 * math.sin(a0))]
-            prism_xz(bm, list(reversed(pts)), -0.12, 0.12, "kit_trim")
+            prism_xz(bm, list(reversed(pts)), -fd, fd, "kit_trim")
     if kind == "steps":
         bm.free()
         bm = bmesh.new()
-        box(bm, -dw, dw, 0, H, 0, 0.2, "kit_trim")
-        box(bm, -dw, dw, -0.33, 0, 0, 0.1, "kit_trim")
+        box(bm, -dw, dw, 0, H, 0, 0.5, "kit_trim")
+        box(bm, -dw, dw, -0.8, 0, 0, 0.25, "kit_trim")
     frame = new_object(f"door.{kind}", bm, coll, MATS)
-    frame.location = loc
+    frame.location = m(loc)
     frame["door_kind"] = kind
     inner = dw - fw
     if kind in ("door", "locked"):
         for side, sgn in (("L", -1), ("R", 1)):
             bm = bmesh.new()
-            box(bm, 0, -sgn * inner, -0.03, 0.03, 0, DOOR_H - 0.1, "kit_wood")
+            box(bm, 0, -sgn * inner, -0.08, 0.08, 0, DOOR_H - fw, "kit_wood")
             if kind == "locked" and side == "L":
-                box(bm, inner - 0.12, inner - 0.02, -0.1, -0.03, 1.0, 1.2, "kit_metal")
+                box(bm, inner - 0.4, inner - 0.1, -0.25, -0.08, 3.0, 3.6, "kit_metal")
             leaf = new_object(f"door.{kind}.leaf_{side}", bm, coll, MATS)
             leaf.parent = frame
-            leaf.location = (sgn * inner, 0, 0)  # pivots at the jamb; slides along X
+            leaf.location = m((sgn * inner, 0, 0))  # pivots at the jamb; slides along X
     elif kind == "secret":
         bm = bmesh.new()
         box(bm, 0, 2 * dw, -WALL_T / 2, WALL_T / 2, 0, DOOR_H, "kit_wall")
         panel = new_object("door.secret.panel", bm, coll, MATS)
         panel.parent = frame
-        panel.location = (-dw, 0, 0)  # hinged at its west edge
+        panel.location = m((-dw, 0, 0))  # hinged at its west edge
     elif kind in ("portcullis", "bars"):
         bm = bmesh.new()
         n = 8
         for i in range(n):
             x = -inner + (2 * inner) * (i + 0.5) / n
-            box(bm, x - 0.025, x + 0.025, -0.025, 0.025, 0, DOOR_H - 0.1, "kit_metal")
-        for z in (0.5, 1.3, 2.1):
-            box(bm, -inner, inner, -0.04, 0.04, z, z + 0.05, "kit_metal")
+            box(bm, x - 0.07, x + 0.07, -0.07, 0.07, 0, DOOR_H - fw, "kit_metal")
+        for z in (1.5, 3.8, 6.1):
+            box(bm, -inner, inner, -0.12, 0.12, z, z + 0.15, "kit_metal")
         gate = new_object(f"door.{kind}.gate", bm, coll, MATS)
         gate.parent = frame
         gate["moves"] = "up" if kind == "portcullis" else "fixed"
@@ -380,30 +391,30 @@ def door_assembly(kind, coll, loc):
 
 def pillar(coll, loc):
     bm = bmesh.new()
-    box(bm, -0.4, 0.4, -0.4, 0.4, 0, 0.2, "kit_trim")
-    cylinder(bm, PILLAR_R, 0.2, WALL_H - 0.2)
-    box(bm, -0.4, 0.4, -0.4, 0.4, WALL_H - 0.2, WALL_H, "kit_trim")
+    box(bm, -1.25, 1.25, -1.25, 1.25, 0, 0.6, "kit_trim")
+    cylinder(bm, PILLAR_R, 0.6, WALL_H - 0.6)
+    box(bm, -1.25, 1.25, -1.25, 1.25, WALL_H - 0.6, WALL_H, "kit_trim")
     ob = new_object("pillar", bm, coll, MATS)
-    ob.location = loc
+    ob.location = m(loc)
     ob["placement"] = "grid point"
     return ob
 
 
 def crate(coll, loc):
     bm = bmesh.new()
-    box(bm, -0.4, 0.4, -0.4, 0.4, 0, 0.8, "kit_prop")
+    box(bm, -1.0, 1.0, -1.0, 1.0, 0, 2.0, "kit_prop")
     ob = new_object("prop.crate", bm, coll, MATS)
-    ob.location = loc
+    ob.location = m(loc)
     ob["placement"] = "floor"
     return ob
 
 
 def console(coll, loc):
     bm = bmesh.new()
-    box(bm, -0.5, 0.5, -0.25, 0.25, 0, 0.8, "kit_metal")
-    prism_xz(bm, [(-0.5, 0.8), (0.5, 0.8), (0.5, 1.1), (-0.5, 1.1)], -0.25, 0.1, "kit_metal")
+    box(bm, -1.25, 1.25, -0.6, 0.6, 0, 2.5, "kit_metal")
+    prism_xz(bm, [(-1.25, 2.5), (1.25, 2.5), (1.25, 3.25), (-1.25, 3.25)], -0.6, 0.25, "kit_metal")
     ob = new_object("prop.console", bm, coll, MATS)
-    ob.location = loc
+    ob.location = m(loc)
     ob["placement"] = "floor or slot"
     return ob
 
@@ -412,7 +423,8 @@ def console(coll, loc):
 def build():
     clear_previous()
     scene = bpy.context.scene
-    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.system = "IMPERIAL"
+    scene.unit_settings.length_unit = "FEET"
     scene.unit_settings.scale_length = 1.0
     root = collection("Modular kit", scene.collection)
     c_pieces = collection("Kit pieces", root)
@@ -426,29 +438,30 @@ def build():
         bm, sockets = build_piece_mesh(spec)
         problems = check_piece(spec, bm)
         ob = new_object(name, bm, c_pieces, MATS)
-        ob.location = (x + H, 0, 0)
+        ob.location = m((x + H, 0, 0))
         ob["kit_piece"] = name
         ob["family"] = spec["fam"]
-        ob["footprint"] = [w, h]
+        ob["footprint_squares"] = [w, h]
+        ob["square_ft"] = CELL
         if "sides" in spec:
             ob["sides_NESW"] = spec["sides"]
         for sname, loc, rz in sockets:
             empty(f"{name}.{sname}", c_pieces, ob, loc, rz)
-        label(name, c_labels, (x, -CELL * h + H - 0.7, 0))
+        label(name, c_labels, (x, -CELL * h + H - 2.0, 0))
         report.append((name, problems))
-        x += CELL * w + 1.5
+        x += CELL * w + 4.0
 
     x = 0.0
     for kind in DOOR_KINDS:
-        door_assembly(kind, c_doors, (x + 1, -6, 0))
-        label(f"door: {kind}", c_labels, (x, -7.2, 0))
-        x += 3.2
-    pillar(c_props, (1, -10, 0))
-    label("pillar", c_labels, (0, -11.2, 0))
-    crate(c_props, (4.2, -10, 0))
-    label("crate", c_labels, (3.4, -11.2, 0))
-    console(c_props, (7.4, -10, 0))
-    label("console", c_labels, (6.4, -11.2, 0))
+        door_assembly(kind, c_doors, (x + 2.5, -16, 0))
+        label(f"door: {kind}", c_labels, (x, -19, 0))
+        x += 9
+    pillar(c_props, (2.5, -33, 0))
+    label("pillar", c_labels, (0, -36.5, 0))
+    crate(c_props, (11.5, -33, 0))
+    label("crate", c_labels, (9, -36.5, 0))
+    console(c_props, (20.5, -33, 0))
+    label("console", c_labels, (18, -36.5, 0))
 
     failed = [(n, p) for n, p in report if p]
     lines = [f"Modular kit check: {len(report) - len(failed)} of {len(report)} pieces match their connectors."]
