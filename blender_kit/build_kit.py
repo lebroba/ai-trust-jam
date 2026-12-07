@@ -40,8 +40,10 @@ WALL_T = 0.5
 FLOOR_T = 0.25
 DOOR_W, DOOR_H = 4.0, 7.0  # opening; 3.5 ft clear inside the frame
 RECESS_W, RECESS_D, RECESS_H = 3.0, 1.5, 6.0
-PILLAR_R = 1.0             # 2 ft column, 2.5 ft base, set on a grid point
+PILLAR_R = 1.0             # 2 ft column, 2.4 ft round capital, set on a grid point
 STAIR_DROP = 3.5           # six 7 in risers down toward the exit
+LINTELS = True             # build_map turns these off: a cut plan shows no lintels
+LEAF_T = 0.16              # door leaf thickness
 TAG = "kit_generated"
 
 # Connector per side, N E S W, at rotation 0: o open, w wall, d door, x exit.
@@ -262,7 +264,8 @@ def build_piece_mesh(spec):
                     dw = DOOR_W / 2
                     side_box(bm, cx, cy, d, a0, -dw, 0, WALL_T, 0, WALL_H)
                     side_box(bm, cx, cy, d, dw, a1, 0, WALL_T, 0, WALL_H)
-                    side_box(bm, cx, cy, d, -dw, dw, 0, WALL_T, DOOR_H, WALL_H)
+                    if LINTELS:
+                        side_box(bm, cx, cy, d, -dw, dw, 0, WALL_T, DOOR_H, WALL_H)
                     sx, sy = to_xy(cx, cy, d, 0, WALL_T / 2)
                     sockets.append(("socket_door", (sx, sy, 0), -d * math.pi / 2))
             # corner posts close corridor-style junctions and inner room corners
@@ -342,9 +345,9 @@ def door_assembly(kind, coll, loc):
     if kind != "secret":
         box(bm, -dw, -dw + fw, -fd, fd, 0, DOOR_H, "kit_wood")
         box(bm, dw - fw, dw, -fd, fd, 0, DOOR_H, "kit_wood")
-    if kind in ("door", "locked", "portcullis"):
+    if kind in ("door", "locked", "portcullis") and LINTELS:
         box(bm, -dw, dw, -fd, fd, DOOR_H - fw, DOOR_H, "kit_wood")
-    if kind == "arch":
+    if kind == "arch" and LINTELS:
         r0, r1, zc, n = dw - fw, dw, DOOR_H - dw, 10
         for i in range(n):
             a0, a1 = math.pi * i / n, math.pi * (i + 1) / n
@@ -363,9 +366,9 @@ def door_assembly(kind, coll, loc):
     if kind in ("door", "locked"):
         for side, sgn in (("L", -1), ("R", 1)):
             bm = bmesh.new()
-            box(bm, 0, -sgn * inner, -0.08, 0.08, 0, DOOR_H - fw, "kit_wood")
+            box(bm, 0, -sgn * inner, -LEAF_T / 2, LEAF_T / 2, 0, DOOR_H - fw, "kit_wood")
             if kind == "locked" and side == "L":
-                box(bm, inner - 0.4, inner - 0.1, -0.25, -0.08, 3.0, 3.6, "kit_metal")
+                box(bm, inner - 0.4, inner - 0.1, -LEAF_T / 2 - 0.17, -LEAF_T / 2, 3.0, 3.6, "kit_metal")
             leaf = new_object(f"door.{kind}.leaf_{side}", bm, coll, MATS)
             leaf.parent = frame
             leaf.location = m((sgn * inner, 0, 0))  # pivots at the jamb; slides along X
@@ -391,9 +394,9 @@ def door_assembly(kind, coll, loc):
 
 def pillar(coll, loc):
     bm = bmesh.new()
-    box(bm, -1.25, 1.25, -1.25, 1.25, 0, 0.6, "kit_trim")
+    cylinder(bm, 1.15, 0, 0.6, segments=24)
     cylinder(bm, PILLAR_R, 0.6, WALL_H - 0.6)
-    box(bm, -1.25, 1.25, -1.25, 1.25, WALL_H - 0.6, WALL_H, "kit_trim")
+    cylinder(bm, 1.2, WALL_H - 0.6, WALL_H, segments=24)  # round capital reads as a column from above
     ob = new_object("pillar", bm, coll, MATS)
     ob.location = m(loc)
     ob["placement"] = "grid point"
