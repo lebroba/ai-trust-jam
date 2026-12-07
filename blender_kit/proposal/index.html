@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modular Interior Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical proposal for colleagues, calm and exact
+   IDEA an architect's plan sheet with a test stamp: the kit drawn on its grid, checked live
+   PICTURE the selected layout in plan view, walls, doors, pillars, props, route, problems marked in orange
+   COLOUR aluminium ground, black ink, orange pointer for problems only; night #141517
+   TYPE Geist 500/700 + Geist, Geist Mono for coordinates and JSON
+   LAYOUT title across the top, plan with check results beside it; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e8e9eb);--mute:light-dark(#5b5f66,#9aa0a8);--panel:light-dark(#f7f7f8,#1d1e21);--rule:light-dark(#c9ccd1,#33353a);--floor:light-dark(#d9dbdf,#26282c);--corr:light-dark(#cfd2d7,#2d3035);--or:#ff4f00;--ok:light-dark(#1d6b3a,#5fc98a);--water:light-dark(#b9d0dc,#2b4352)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:0 0 14px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:17px;max-width:74ch}
+.mute{color:var(--mute)}
+code,pre,.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;margin-top:18px;align-items:start}
+.fxg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.fxg>span{font-size:14px;color:var(--mute);width:100%}
+button{font:500 15px Geist,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:12px}
+.fig{position:relative;width:100%;max-height:82vh}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.cap{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.cap i{display:inline-block;width:18px;height:0;border-top:4px solid var(--ink);vertical-align:middle;margin-right:6px}
+.cap i.pr{width:12px;height:12px;border:2px solid var(--ink);border-radius:2px}
+.cap i.pl{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
+.cap i.rt{border-top:3px dotted var(--ink)}
+.cap i.er{border-color:var(--or)}
+.cap i.wa{width:14px;height:14px;border:0;background:var(--water)}
+textarea{width:100%;min-height:140px;font:14px/1.4 "Geist Mono",monospace;padding:10px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink)}
+details summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.res{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.res h3{display:flex;justify-content:space-between;gap:8px}
+.chk{border-top:1px solid var(--rule);padding:9px 0}
+.chk:first-of-type{border-top:0}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.pass{color:var(--ok)}
+.st.fail{color:var(--or)}
+.chk ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.chk .d{font-size:14px;color:var(--mute);margin:0}
+.note{font-size:14px;margin-top:10px}
+nav.scroll{display:flex;gap:6px 20px;overflow-x:auto;white-space:nowrap;padding-block:12px;border-block:1px solid var(--rule);font-size:15px}
+nav a{color:var(--ink);text-decoration:none;flex:none}
+nav a:hover{text-decoration:underline}
+section.band+section.band{border-top:1px solid var(--rule)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+.grid2 p{font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top}
+td.n{white-space:nowrap}
+.glyph{height:52px;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px;margin:0;max-height:440px;overflow:auto;line-height:1.45}
+.codehd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.codehd div{display:flex;gap:8px;flex-wrap:wrap}
+ol.steps{margin:0;padding-left:22px}
+ol.steps li{margin-bottom:10px;max-width:72ch}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:8px;max-width:72ch}
+.yes{color:var(--ok);font-weight:700;white-space:nowrap}
+.no{color:var(--or);font-weight:700;white-space:nowrap}
+footer{font-size:14px;color:var(--mute)}
+footer a{color:var(--ink)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 6px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.route{animation:dash 1.6s linear infinite}@keyframes dash{to{stroke-dashoffset:-12}}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:20px">
+<div class="wrap">
+<h1>Modular interior kit</h1>
+<p class="lede">Proposal: fourteen interlocking pieces on the 5 ft D&amp;D grid, one connector rule, and six automatic checks. Below, the Basilica of the Void is imported straight from its One Page Dungeon export, built from kit pieces, and checked: every room, door type, column, key and stair. Pick a layout or a deliberately broken version of it, or click any piece to rotate it.</p>
+<div class="fxg" id="fxd" role="group" aria-label="Two-room test layouts"><span>Two‑room test layout</span></div>
+<div class="fxg" id="fxb" role="group" aria-label="Basilica import layouts"><span>Basilica of the Void, imported from its JSON export</span></div>
+<div class="fxg" id="fxn" role="group" aria-label="Hand-built hall layouts"><span>Hand‑built test hall: pieces the generator never produces</span></div>
+<div class="fxg" id="fxc" role="group" aria-label="Your export" hidden><span>Your export</span></div>
+<div class="top">
+<div class="plan">
+<div class="fig" id="fig"><svg id="plan" role="img" aria-label="Plan view of the selected layout"></svg></div>
+<div class="cap"><span><i></i>Wall</span><span><i style="border-top-width:2px;width:10px"></i><i style="border-top-width:2px;width:10px;margin-left:-2px"></i>Door, two sliding leaves</span><span><i class="pl"></i>Pillar on a grid point</span><span><i class="wa"></i>Water</span><span><i class="pr"></i>Loose prop</span><span><i class="rt"></i>Route from the start (dot) to each goal (ring)</span><span><i class="er"></i>Problem found</span></div>
+</div>
+<aside class="res" aria-live="polite">
+<h3><span id="fxname"></span><span id="sum" class="st"></span></h3>
+<p class="d mute" id="fxchange" style="font-size:14px;margin-bottom:6px"></p>
+<ul id="fxlog" class="mute" style="font-size:13px;margin:0 0 6px;padding-left:18px"></ul>
+<div id="checks"></div>
+<button id="reset" style="margin-top:6px">Reset this layout</button>
+</aside>
+</div>
+</div>
+</header>
+
+<div class="band" style="padding-block:0"><div class="wrap"><nav class="scroll" aria-label="Sections"><a href="#principles">Principles</a><a href="#pieces">Pieces</a><a href="#import">Basilica import</a><a href="#hall">Test hall</a><a href="#nooks">Cubbies and alcoves</a><a href="#rule">Rules</a><a href="#manifest">Manifest</a><a href="#tests">Broken layouts</a><a href="#dims">Dimensions</a><a href="#blender">Blender pipeline</a><a href="#maps">Battle maps</a><a href="#decide">Decisions</a></nav></div></div>
+
+<section class="band" id="principles"><div class="wrap">
+<h2>Fix the rules before modelling a single piece</h2>
+<p>These four lessons come from a community write‑up on modular sci‑fi interiors for Unreal. Its specific dimensions, axis conversions and render settings were made for that project, so this proposal sets its own and tests them.</p>
+<div class="grid2" style="margin-top:16px">
+<div><h3>Agree the grid and connection points first</h3><p>Pieces that look good on their own still have to meet cleanly at corners, doors and junctions. The grid and connectors are settled before any art.</p></div>
+<div><h3>Build interchangeable families</h3><p>A wall, a doorway or a cubby can fill the same slot without moving anything around it, because they share a footprint and connectors.</p></div>
+<div><h3>Keep loose props separate</h3><p>Crates, consoles and pillars sit on the grid but are never part of the architecture, so furnishing can change without touching a wall.</p></div>
+<div><h3>Prove the checker with broken examples</h3><p>A pass only means something once the same checker has failed every known fault. Each check below has a layout built to break it.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="pieces"><div class="wrap">
+<h2>Fourteen pieces cover both layouts</h2>
+<p>Most pieces fill one 5 ft square; the apse fills 3 × 2. The import uses nine of them; the others are tested on the two hand‑made layouts. Each lists the connector on every outside edge, shown here at rotation 0. Rotation turns a piece clockwise in 90° steps about its first cell.</p>
+<div class="scroll" style="margin-top:14px"><table class="stack" id="ptab"><thead><tr><th></th><th>Piece</th><th>Family</th><th>Connectors N · E · S · W</th><th>Job</th></tr></thead><tbody></tbody></table></div>
+<div class="grid2" style="margin-top:22px">
+<div><h3>Not part of the architecture</h3><p><strong>Door assembly:</strong> a frame and two sliding leaves, separate objects so the leaves animate. <strong>Floor props</strong> (crate, console) block walking. <strong>Slotted props</strong> sit in a cubby and block nothing. <strong>Pillars</strong> stand on grid points, where four cells meet, so they never block a whole cell.</p></div>
+<div><h3>One door socket, many door kinds</h3><p><code>door_neck</code> has a single socket that takes a plain door, a locked door, a secret door, an archway, a portcullis or bars: the generator's door types become interchangeable assemblies, as the interchangeable‑families principle asks. Doors that open off a room's corner cell need no special piece, because the door has its own square.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="import"><div class="wrap">
+<h2>The Basilica imports cleanly and passes all six checks</h2>
+<div class="two">
+<div>
+<p>The importer reads the export's rooms, doors, columns, water and notes, then builds the layout from kit pieces. Each room rectangle becomes floor, wall and corner tiles; each door square becomes a passage piece holding the right assembly. Columns become pillars, notes become labels, and notes that mention a key become keys.</p>
+<p>The result: 15 rooms, 19 door squares, 22 pillars and 5 water squares, with no gaps, overlaps or unreachable rooms. Coordinates in the plan and the messages are the export's own, so they can be checked against the file.</p>
+<p>The importer found one quirk: one water square, (13, 0), lies outside every room. It is dropped and reported, not drawn.</p>
+</div>
+<ul class="plain">
+<li><strong>Walls are a square thick.</strong> Rooms sit one square apart, and doors fill a square of that wall. In the kit, wall squares are empty cells and door squares are one‑cell passages, so neighbouring rooms never share an edge.</li>
+<li><strong>Doors at corners need nothing new.</strong> Five doors open off a room's corner cell, such as (2, 6) between the nave and the room to its south‑east. The corner cell simply becomes a wall piece with one open side.</li>
+<li><strong>No inner corners.</strong> Every room is a single rectangle, so imports never need corner posts. My earlier by‑eye rebuild had drawn the nave as one L‑shaped room; it was really these corner doors.</li>
+<li><strong>The half‑circle is a prop.</strong> Props are not exported, so the top room imports as a plain rectangle.</li>
+<li><strong>Keys before locks.</strong> The double door into the final room is locked, and notes 4 and 5 hold its two keys. The route check opens locks in whatever order the keys allow, so chains work: a key behind one lock can open the next.</li>
+<li><strong>Sealed on purpose.</strong> A portcullis opens once a lever for it can be reached; notes that mention a lever become levers. Rooms behind bars or an unopened portcullis are reported as sealed off, not failed. An exit that can't be reached is always a failure.</li>
+</ul>
+</div>
+<div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th>Export door type</th><th>Kit piece</th><th>Route check treats it as</th><th>In this map</th></tr></thead><tbody><tr><td>0 open connection</td><td><code>corr_straight</code>, an open passage</td><td>Walkable</td><td class="n">2</td></tr><tr><td>1 plain door</td><td><code>door_neck</code> with a door</td><td>Walkable</td><td class="n">10</td></tr><tr><td>2 archway</td><td><code>door_neck</code> with an arch</td><td>Walkable</td><td class="n">4</td></tr><tr><td>3 entrance stairs</td><td><code>stair</code></td><td>Route start</td><td class="n">1</td></tr><tr><td>4 portcullis</td><td><code>door_neck</code> with a portcullis</td><td>Opens once a lever for it is reachable; without one, sealed</td><td class="n">0</td></tr><tr><td>7 bars</td><td><code>door_neck</code> with bars</td><td>Always sealed</td><td class="n">0</td></tr><tr><td>5 locked</td><td><code>door_neck</code> with a locked door</td><td>Opens once all its keys are reachable; chains are followed</td><td class="n">1</td></tr><tr><td>6 secret</td><td><code>door_neck</code> with a secret door</td><td>Walkable, marked hidden</td><td class="n">1</td></tr><tr><td>8 exit stairs</td><td><code>stair</code></td><td>Required goal</td><td class="n">1</td></tr><tr><td>9 steps</td><td><code>door_neck</code> with steps</td><td>Walkable; height change noted, not modelled</td><td class="n">0</td></tr></tbody></table></div>
+<details style="margin-top:20px"><summary>Check another One Page Dungeon export</summary>
+<p style="font-size:15px">Paste the JSON from the generator's export (J key, or right‑click › Export as › JSON). It is imported and checked in this page only; nothing is sent anywhere.</p>
+<textarea id="imp" spellcheck="false" aria-label="One Page Dungeon JSON export"></textarea>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button id="impgo">Import and check</button><span id="impmsg" class="mute" style="font-size:14px"></span></div>
+</details>
+</div></section>
+
+<section class="band" id="hall"><div class="wrap two">
+<div>
+<h2>A hand‑built hall tests what the generator never produces</h2>
+<p>My first attempt at the nave, drawn by eye before the export arrived, is kept as a test layout. It is the only layout that uses inner corners, a piece larger than one cell (the 3 × 2 apse), and an apse with a stair through its back wall.</p>
+</div>
+<ul class="plain">
+<li><strong>Inner corners:</strong> the hall widens at its south end; the two cells at the inside bends need corner posts.</li>
+<li><strong>A 3 × 2 piece:</strong> the apse has a different connector on each outside edge: wall, open to a stair, wall.</li>
+<li><strong>Pillars:</strong> 22 on grid points, each inside one room with open floor all round.</li>
+<li><strong>A chain of locks:</strong> room 3 holds the key to room 2, and room 2 holds the key to the apse room, so the route check has to open them in order.</li>
+<li><strong>Door ownership:</strong> where two door edges meet, at least one side must have a door socket; if both do, the north or west piece holds it.</li>
+</ul>
+</div></section>
+
+<section class="band" id="nooks"><div class="wrap">
+<h2>Cubbies and alcoves need no new connector, only placement rules</h2>
+<div class="grid2" style="margin-top:6px">
+<div><h3>Wall cubby: <code>room_wall_recess</code></h3><p>A wall piece with a 3 ft wide, 18 in deep niche. Its connectors are identical to <code>room_wall</code>, so it swaps into any wall slot. The niche reaches into the cell behind the wall, so <strong>that cell must be empty</strong>. A console in its slot sits inside the wall, but the floor in front must stay clear.</p></div>
+<div><h3>Walk‑in alcove: <code>alcove</code></h3><p>One cell, open on one side and walled on three: a 4 ft mouth, 4½ ft deep. A plain floor tile at the room's edge leaves an open side for it to join. <strong>Its mouth must open onto a room</strong>, not a corridor or another alcove.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="rule"><div class="wrap two">
+<div>
+<h2>One connector rule, plus a short list of placement rules</h2>
+<p>Every outside edge of a piece carries one of four connector types: <code>open</code>, <code>wall</code>, <code>door</code> or <code>exit</code>. Where two pieces touch, the touching edges must match. Two walls back to back make a thick wall.</p>
+<p>Placement rules cover what a connector can't see: the space behind a cubby, where an alcove opens, where pillars stand, and where corner posts belong. Each piece's origin is the centre of its first cell at floor level, so a placement is just a cell, a piece name and a rotation.</p>
+</div>
+<div class="scroll"><table><thead><tr><th>This edge</th><th>Faces</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>open</code></td><td><code>open</code></td><td class="yes">Joins</td></tr>
+<tr><td><code>door</code></td><td><code>door</code></td><td class="yes">Joins if one side has a door socket</td></tr>
+<tr><td><code>wall</code></td><td><code>wall</code> or empty</td><td class="yes">Thick wall, or outer wall</td></tr>
+<tr><td><code>exit</code></td><td>empty</td><td class="yes">Leads to another level</td></tr>
+<tr><td><code>open</code> or <code>door</code></td><td>empty</td><td class="no">Gap</td></tr>
+<tr><td>Two walls ending at an inside corner</td><td></td><td class="no">Gap unless a corner post fills it</td></tr>
+<tr><td>Any other pair</td><td></td><td class="no">Bad join</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="manifest"><div class="wrap">
+<h2>The manifest is the contract between art, layout and checker</h2>
+<p>One JSON file describes the grid, every piece and its connectors, and a layout. The Blender script builds from it, the checker reads it, and the dungeon generator could write layouts in the same format. It is generated from the same data that draws the plan.</p>
+<div class="codehd"><div><button id="jd" aria-pressed="true">Two‑room layout</button><button id="jb" aria-pressed="false">Basilica import</button><button id="jn" aria-pressed="false">Test hall</button></div><button id="copy">Copy JSON</button></div>
+<pre id="json"></pre>
+</div></section>
+
+<section class="band" id="tests"><div class="wrap">
+<h2>Every check has a layout built to break it</h2>
+<p>Each broken layout is a valid one with one change. The checker must report exactly the problems listed, no more and no fewer. This table is computed live by the code that draws the plan.</p>
+<div class="scroll" style="margin-top:14px"><table class="stack" id="ttab"><thead><tr><th>Layout</th><th>Change</th><th>Should fail</th><th>Did fail</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+<p class="note mute">In the missing‑piece layout, the corridor still joins both rooms through its south branch, so the route check passes. That is why gaps need their own check.</p>
+</div></section>
+
+<section class="band" id="dims"><div class="wrap two">
+<div>
+<h2>One kit cell is one 5 ft square on the D&amp;D grid</h2>
+<p>Movement, reach and spell areas are counted in 5 ft squares, so the kit uses the same square. A map square, a kit cell and a token's space are then the same thing, with no conversion. Sizes are set in round feet. The Blender script still writes meshes at true size (1 unit = 1 m, so 5 ft = 1.524) and shows feet in the scene, so files import into engines at the right scale.</p>
+</div>
+<div class="scroll"><table><thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead><tbody>
+<tr><td>Grid cell</td><td class="n">5 × 5 ft</td><td>One D&amp;D square; a shallow nook is one cell</td></tr>
+<tr><td>Wall height</td><td class="n">10 ft</td><td>Room for arches and ceiling detail</td></tr>
+<tr><td>Wall thickness</td><td class="n">6 in</td><td>Built inside the cell, so cell edges stay clean</td></tr>
+<tr><td>Corridor clear width</td><td class="n">4 ft</td><td>One square minus two walls; still one square for movement</td></tr>
+<tr><td>Doorway</td><td class="n">4 × 7 ft</td><td>Two sliding leaves, 3½ ft clear in the frame</td></tr>
+<tr><td>Cubby</td><td class="n">3 ft × 18 in</td><td>Fits a console or shelving</td></tr>
+<tr><td>Alcove</td><td class="n">4 × 4½ ft</td><td>Room for a statue or a person</td></tr>
+<tr><td>Pillar</td><td class="n">2 ft across</td><td>On a grid point; leaves 3 ft between neighbours</td></tr>
+<tr><td>Origin</td><td>First cell centre, floor</td><td>Clean 90° rotation</td></tr>
+<tr><td>Units and axes</td><td>Feet in the scene, metres in the file, Z up</td><td>Engines read Blender units as metres</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="blender"><div class="wrap two">
+<div>
+<h2>Building it in Blender, checker first</h2>
+<p>The checker and broken layouts are plain Python and run without Blender, so they can run on every change. Blender only turns the manifest into meshes and scenes.</p>
+</div>
+<ol class="steps">
+<li><strong>Manifest and layouts.</strong> Write <code>kit.json</code> and every layout in the table above, valid and broken.</li>
+<li><strong>Importer.</strong> Python version of the One Page Dungeon importer, checking the export's <code>version</code> and renaming the notes' <code>ref</code> field, which clashes with a C# keyword in Unity.</li>
+<li><strong>Checker.</strong> Python version of the six checks; a test run confirms every valid layout passes and every broken one fails exactly as expected.</li>
+<li><strong>Blockout generator.</strong> A <code>bpy</code> script builds each piece from the manifest, so its size can never drift from the numbers.</li>
+<li><strong>Demo scenes.</strong> The script assembles the layouts, the Basilica included, places props and pillars, and adds door leaves with an open and close action.</li>
+<li><strong>Exports.</strong> One glTF file per piece, plus the editable <code>.blend</code> kit and scenes.</li>
+<li><strong>Round trip.</strong> The checker reads back each exported file's bounds and compares them with the manifest.</li>
+<li><strong>Art pass.</strong> Detailed meshes replace the blockouts, keeping names, origins and connectors.</li>
+</ol>
+</div></section>
+
+<section class="band" id="maps"><div class="wrap">
+<h2>From kit to battle map: render the assembled layout once, from above</h2>
+<div class="two">
+<div>
+<p>The plan: build the tiles in Blender, render them top‑down with an orthographic camera, and turn the renders into textured battle maps instead of hand‑drawn ones. The layout JSON already says where every piece goes, so Blender can assemble any checked layout, an imported One Page Dungeon included, and render it.</p>
+<p><strong>Recommendation: render the whole assembled layout in one pass</strong>, rather than rendering each tile once and stitching the images. Shadows, ambient occlusion and light then cross tile seams naturally, and floors can use world‑space materials that run continuously from tile to tile. Per‑tile renders stay useful as a fast preview: stitching them needs no Blender and could run in this page.</p>
+<p>The biggest win is that the same layout data that produced the image also knows every wall and door exactly. It can be exported as walls, doors and lights for a virtual tabletop, so line of sight and opening doors work without tracing anything by hand.</p>
+</div>
+<ol class="steps">
+<li><strong>Assemble.</strong> A <code>bpy</code> script reads a checked layout and places the pieces. Wall squares from the generator (a full square thick) are filled with solid rock blocks.</li>
+<li><strong>Cut.</strong> Hide ceilings and cut walls at about 5 ft, like an architect's plan section, so the top view shows wall thickness, door frames and pillars clearly.</li>
+<li><strong>Camera.</strong> Orthographic, pointing straight down, framed to the layout. Resolution is squares × pixels per square: the Basilica at 140 px per square is 3500 × 3220 px.</li>
+<li><strong>Light.</strong> One sun slightly off vertical for readable shadows, plus ambient occlusion. Eevee for quick drafts, Cycles for finals.</li>
+<li><strong>Layers.</strong> Render floors and walls, each door kind open and closed, props and water as separate images, so doors and portcullises can change state at the table.</li>
+<li><strong>Export.</strong> The map image plus a Universal VTT file (the <code>.dd2vtt</code> format several virtual tabletops can import), with wall lines, doors and lights taken from the layout, not traced.</li>
+</ol>
+</div>
+<div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th>Choice</th><th>Starting point</th><th>Why</th></tr></thead><tbody>
+<tr><td>Pixels per square</td><td>140 for screen use; 300 for print at one inch per square</td><td>Virtual tabletops commonly use 70 to 200; check the one you'll use</td></tr>
+<tr><td>Grid lines</td><td>Leave out of the render</td><td>Tabletops draw their own grid, and it can be switched off</td></tr>
+<tr><td>Tile repetition</td><td>Two to four variants of each floor and wall tile, chosen and rotated at random</td><td>Repeated tiles are the first thing that makes a rendered map look generated</td></tr>
+<tr><td>Rock between rooms</td><td>A top surface with a rough stone texture, darker than floors</td><td>Plays the role of the hand‑drawn hatching</td></tr>
+<tr><td>Props</td><td>Placed by rules (columns, rubble, furniture), rendered on their own layer</td><td>The generator doesn't export props</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="decide"><div class="wrap">
+<h2>Decisions still open</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Question</th><th>Recommendation</th><th>What changes if not</th></tr></thead><tbody>
+<tr><td>Where does the kit live?</td><td>A new private repository, apart from the trust‑jam web app</td><td>Blender files and Python tooling would sit inside a Next.js project</td></tr>
+<tr><td>Which key opens which lock</td><td>Record it in our layout format; for imports, assume each lock needs every key</td><td>With several locks in one export, the check can report false problems</td></tr>
+<tr><td>Battle‑map target</td><td>Pick the virtual tabletop first; it sets pixels per square and the export format</td><td>Renders at the wrong resolution, or walls and doors redrawn by hand</td></tr>
+<tr><td>Does water slow or block movement?</td><td>Treat it as decoration for now</td><td>The route check would need water costs or blocked squares</td></tr>
+<tr><td>Steps between floor levels (door type 9)</td><td>Add a height to each room once a map uses them</td><td>The grid stays flat, and steps are walkable doorways</td></tr>
+<tr><td>Round rooms</td><td>Add a rotunda piece: a square room drawn round, doors only mid‑wall, a ring of pillars</td><td>Round rooms import as square ones</td></tr>
+<tr><td>Target engine</td><td>Decide before the export step; the manifest stays the same</td><td>Only axis and scale conversion at export differ</td></tr>
+<tr><td>Door type</td><td>Sliding leaves, clearance one cell either side</td><td>Swinging doors need a sweep check and larger clearance</td></tr>
+<tr><td>Link to the dungeon generator</td><td>Have it emit layouts in this manifest format, then run the checker on every result</td><td>Two layout formats to keep in step</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Source of the principles: <a href="https://dev.epicgames.com/community/learning/tutorials/qzdY5/building-modular-science-fiction-interiors-a-technical-guide-for-unreal-engine-developers-artists">Building modular science fiction interiors</a>, Epic Developer Community tutorial. The Basilica of the Void layout is imported from an export of watabou's <a href="https://watabou.github.io/one-page-dungeon/">One Page Dungeon</a> generator. The layouts, dimensions and checker are this proposal's own.</div></footer>
+
+<script>
+{
+const CN={o:'open',w:'wall',d:'door',x:'exit'},DN=['N','E','S','W'],DIR=['north','east','south','west'],CNR=['north‑east','south‑east','south‑west','north‑west'];
+const DX=[0,1,0,-1],DY=[-1,0,1,0],LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const P={
+ room_floor:{fam:'room',s:'oooo',job:'Open room floor'},
+ room_wall:{fam:'room',s:'wooo',job:'Room edge'},
+ room_corner:{fam:'room',s:'woow',job:'Outer room corner'},
+ room_inner_corner:{fam:'room',s:'oooo',post:1,job:'Floor with a corner post where two walls meet at an inside corner',x:'"post": "NE", "post_m": 0.3'},
+ room_door:{fam:'room',s:'dooo',sock:1,job:'Room edge with doorway and door socket',x:'"sockets": ["door_assembly"]'},
+ room_wall_recess:{fam:'room',s:'wooo',rec:1,job:'Room edge with a cubby; needs an empty cell behind',x:'"recess": { "side": "N", "width_m": 1.2, "depth_m": 0.6, "needs_empty_behind": true }, "sockets": ["prop_slot"]'},
+ corr_straight:{fam:'corridor',s:'owow',job:'Straight corridor, or an open archway between rooms'},
+ corr_corner:{fam:'corridor',s:'ooww',job:'Corridor bend'},
+ corr_tee:{fam:'corridor',s:'wooo',job:'Corridor T‑junction'},
+ corr_door:{fam:'corridor',s:'dwow',job:'Corridor end meeting a room door'},
+ door_neck:{fam:'corridor',s:'owow',sock:1,neck:1,job:'One‑cell passage whose socket holds a door, locked door, secret door, archway, portcullis or bars',x:'"sockets": ["door_assembly"], "door_at": "middle", "assemblies": ["door", "locked", "secret", "arch", "portcullis", "bars", "steps"]'},
+ alcove:{fam:'alcove',s:'owww',job:'Walk‑in nook; must open onto a room',x:'"mouth_w_m": 1.6, "depth_m": 1.9, "opens_onto": "room"'},
+ stair:{fam:'stair',s:'xwow',job:'Stair to another level; its far edge is an exit',x:'"leads_to": "another level"'},
+ apse_3x2:{fam:'room',w:3,h:2,arc:1,sides:(u,v,d)=>d===0&&v===0?(u===1?'o':'w'):'o',job:'Half‑round apse; its back wall opens to a stair at the centre',x:'"decor": "half-round step"'}
+};
+let ORG=null;
+const ref=(x,y)=>ORG?`(${x-ORG[0]}, ${y-ORG[1]})`:(LET[x]||'?')+(y+1);
+const dims=m=>[P[m].w||1,P[m].h||1];
+const rot=(u,v,w,h,r)=>r===0?[u,v]:r===1?[h-1-v,u]:r===2?[w-1-u,h-1-v]:[v,w-1-u];
+function expand(p){const [w,h]=dims(p.m),o=[];for(let v=0;v<h;v++)for(let u=0;u<w;u++){const [a,b]=rot(u,v,w,h,p.r);o.push({p,u,v,x:p.x+a,y:p.y+b})}return o}
+const side=(c,D)=>{const d=P[c.p.m],ld=(D-c.p.r+4)%4;return d.sides?d.sides(c.u,c.v,ld):d.s[ld]};
+const fam=c=>P[c.p.m].fam;
+function cmap(L){const C=new Map(),dup=[];for(const p of L.mods)for(const c of expand(p)){const k=c.x+','+c.y;if(C.has(k))dup.push([C.get(k),c]);else C.set(k,c)}return {C,dup}}
+function needPost(C,c,k){const a=k,b=(k+1)%4,nA=C.get((c.x+DX[a])+','+(c.y+DY[a])),nB=C.get((c.x+DX[b])+','+(c.y+DY[b]));return !!(nA&&nB&&fam(nA)==='room'&&fam(nB)==='room'&&nA.p!==c.p&&nB.p!==c.p&&side(nA,b)==='w'&&side(nB,a)==='w')}
+
+/* layouts */
+function demo(){
+ const B=[['room_corner',0,0,0],['room_wall',1,0,0],['room_corner',2,0,1],['room_wall',0,1,3],['room_floor',1,1,0],['room_door',2,1,1],['room_corner',0,2,3],['room_wall',1,2,2],['room_corner',2,2,2],
+ ['corr_door',3,1,3],['corr_straight',4,1,1],['corr_tee',5,1,0],['corr_straight',6,1,1],['corr_door',7,1,1],['corr_straight',5,2,0],['corr_corner',5,3,0],['corr_straight',6,3,1],['corr_door',7,3,1],
+ ['room_corner',8,0,0],['room_wall',9,0,0],['room_corner',10,0,1],['room_door',8,1,3],['room_floor',9,1,0],['room_wall',10,1,1],['room_wall_recess',8,2,3],['room_floor',9,2,0],['room_wall',10,2,1],['room_door',8,3,3],['room_floor',9,3,0],['room_wall',10,3,1],['room_corner',8,4,3],['room_floor',9,4,0],['room_corner',10,4,2],['alcove',9,5,0]];
+ return {cols:11,rows:6,mods:B.map(([m,x,y,r])=>({m,x,y,r})),props:[{p:'crate',x:0,y:2},{p:'console',x:10,y:0},{p:'crate',x:10,y:4},{p:'console',x:8,y:2,slot:true}],pillars:[],from:[1,1],goals:[[9,2]],labels:[]};
+}
+const FIT=['room_floor','room_wall','room_corner','room_door'];
+function fit(want){for(const m of FIT)for(let r=0;r<4;r++)if([0,1,2,3].every(d=>P[m].s[(d-r+4)%4]===want[d]))return {m,r};throw Error('no piece for '+want.join(''))}
+function nave(){
+ const L={cols:15,rows:19,mods:[],props:[{p:'crate',x:1,y:13}],pillars:[],from:[7,9],goals:[[3,3],[3,8],[1,12],[3,17],[12,8],[12,17],[13,12]],labels:[['3',2,7],['1',2,12],['2',2,16]]};
+ const rect=(x,y,w,h)=>{const o=[];for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)o.push(i+','+j);return o};
+ const rooms=[
+  {c:rect(1,1,5,4),skip:rect(2,1,3,2),op:['3,4,2']},
+  {c:rect(0,6,5,4),op:['3,6,0','2,9,2']},
+  {c:rect(1,11,4,3),op:['2,11,0','4,12,1','2,13,2']},
+  {c:rect(0,15,5,4),op:['2,15,0']},
+  {c:[...new Set([...rect(6,10,3,6),...rect(5,14,5,2)])],op:['7,10,0','6,12,3','8,12,1']},
+  {c:rect(10,11,4,3),op:['12,11,0','10,12,3','12,13,2']},
+  {c:rect(10,6,5,4),op:['12,9,2']},
+  {c:rect(10,15,5,4),op:['12,15,0']}];
+ for(const R of rooms){const S=new Set(R.c),K=new Set(R.skip||[]),O=new Set(R.op);
+  for(const k of R.c){if(K.has(k))continue;const [x,y]=k.split(',').map(Number);const want=[0,1,2,3].map(d=>S.has((x+DX[d])+','+(y+DY[d]))?'o':O.has(`${x},${y},${d}`)?'o':'w');L.mods.push({...fit(want),x,y})}}
+ L.mods.push({m:'apse_3x2',x:2,y:1,r:0},{m:'stair',x:3,y:0,r:0},{m:'stair',x:7,y:9,r:0});
+ for(const [x,y,k] of [[3,5,'locked'],[2,10],[2,14,'locked'],[12,10],[12,14]])L.mods.push(k?{m:'door_neck',x,y,r:0,k}:{m:'door_neck',x,y,r:0});
+ L.keys=[{x:2,y:7,opens:[[2,14]]},{x:2,y:17,opens:[[3,5]]}];
+ L.mods.push({m:'corr_straight',x:5,y:12,r:1},{m:'corr_straight',x:9,y:12,r:1});
+ const {C}=cmap(L);
+ for(const p of L.mods)if(p.m==='room_floor'){const c=C.get(p.x+','+p.y);for(let k=0;k<4;k++)if(needPost(C,c,k)){p.m='room_inner_corner';p.r=k;break}}
+ for(const x of [7,8])for(let y=11;y<=15;y++)L.pillars.push([x,y]);
+ for(const x of [2,3,4,11,12,13])for(const y of [12,13])L.pillars.push([x,y]);
+ return L;
+}
+const BASILICA={"version":"1.2.7","title":"Basilica of the Void","story":"For several centuries the basilica was considered lost. These days it is overrun with turtles, indifferent to the history of the place. The basilica is a place of growth of a highly valued specie of plants.","rects":[{"x":-1,"y":1,"w":3,"h":6},{"x":3,"y":2,"w":4,"h":3},{"x":-6,"y":2,"w":4,"h":3},{"x":3,"y":6,"w":5,"h":4},{"x":3,"y":-3,"w":5,"h":4},{"x":-7,"y":6,"w":5,"h":4},{"x":-7,"y":-3,"w":5,"h":4},{"x":9,"y":4,"w":4,"h":5},{"x":9,"y":-2,"w":4,"h":5},{"x":-12,"y":4,"w":4,"h":5},{"x":-6,"y":-8,"w":5,"h":4,"ending":true},{"x":10,"y":10,"w":3,"h":4},{"x":10,"y":-7,"w":3,"h":4},{"x":-12,"y":10,"w":3,"h":4},{"x":-12,"y":-1,"w":3,"h":4},{"x":0,"y":0,"w":1,"h":1},{"x":2,"y":3,"w":1,"h":1},{"x":-2,"y":3,"w":1,"h":1},{"x":5,"y":5,"w":1,"h":1},{"x":5,"y":1,"w":1,"h":1},{"x":-5,"y":5,"w":1,"h":1},{"x":-5,"y":1,"w":1,"h":1},{"x":8,"y":6,"w":1,"h":1},{"x":8,"y":0,"w":1,"h":1},{"x":-8,"y":6,"w":1,"h":1},{"x":-4,"y":-4,"w":1,"h":1},{"x":11,"y":9,"w":1,"h":1},{"x":11,"y":-3,"w":1,"h":1},{"x":-11,"y":9,"w":1,"h":1},{"x":-11,"y":3,"w":1,"h":1},{"x":-4,"y":-9,"w":1,"h":1},{"x":10,"y":3,"w":1,"h":1},{"x":2,"y":6,"w":1,"h":1},{"x":-2,"y":6,"w":1,"h":1}],"doors":[{"x":0,"y":0,"dir":{"x":0,"y":1},"type":3},{"x":2,"y":3,"dir":{"x":1,"y":0},"type":0},{"x":-2,"y":3,"dir":{"x":-1,"y":0},"type":0},{"x":5,"y":5,"dir":{"x":0,"y":1},"type":1},{"x":5,"y":1,"dir":{"x":0,"y":-1},"type":1},{"x":-5,"y":5,"dir":{"x":0,"y":1},"type":1},{"x":-5,"y":1,"dir":{"x":0,"y":-1},"type":1},{"x":8,"y":6,"dir":{"x":1,"y":0},"type":1},{"x":8,"y":0,"dir":{"x":1,"y":0},"type":1},{"x":-8,"y":6,"dir":{"x":-1,"y":0},"type":1},{"x":-4,"y":-4,"dir":{"x":0,"y":-1},"type":5},{"x":11,"y":9,"dir":{"x":0,"y":1},"type":2},{"x":11,"y":-3,"dir":{"x":0,"y":-1},"type":6},{"x":-11,"y":9,"dir":{"x":0,"y":1},"type":2},{"x":-11,"y":3,"dir":{"x":0,"y":-1},"type":2},{"x":-4,"y":-9,"dir":{"x":0,"y":-1},"type":8},{"x":10,"y":3,"dir":{"x":0,"y":-1},"type":1},{"x":2,"y":6,"dir":{"x":1,"y":0},"type":1},{"x":-2,"y":6,"dir":{"x":-1,"y":0},"type":2}],"notes":[{"text":"A trunk with a scale mail in it.","ref":"1","pos":{"x":-4,"y":3.5}},{"text":"A slime-covered body of a halfling, an eldritch hourglass close to it.","ref":"2","pos":{"x":-4.5,"y":8}},{"text":"A battered wooden double door with two keyholes to the north.","ref":"3","pos":{"x":-4.5,"y":-1}},{"text":"A stuffed elf with a key in their hands.","ref":"5","pos":{"x":11.5,"y":12}},{"text":"A painting depicting a scene of siege.","ref":"6","pos":{"x":11.5,"y":-5}},{"text":"A key among rubble on the ground.","ref":"4","pos":{"x":-10.5,"y":12}}],"columns":[{"x":0,"y":2},{"x":1,"y":2},{"x":0,"y":3},{"x":1,"y":3},{"x":0,"y":4},{"x":1,"y":4},{"x":0,"y":5},{"x":1,"y":5},{"x":0,"y":6},{"x":1,"y":6},{"x":4,"y":3},{"x":4,"y":4},{"x":5,"y":3},{"x":5,"y":4},{"x":6,"y":3},{"x":6,"y":4},{"x":-5,"y":3},{"x":-5,"y":4},{"x":-4,"y":3},{"x":-4,"y":4},{"x":-3,"y":3},{"x":-3,"y":4}],"water":[{"x":10,"y":-1},{"x":11,"y":-1},{"x":10,"y":0},{"x":11,"y":0},{"x":12,"y":0},{"x":13,"y":0}]};
+const KIND={1:'door',2:'arch',4:'portcullis',5:'locked',6:'secret',7:'bars',9:'steps'};
+function fitIn(list,want){for(const m of list)for(let r=0;r<4;r++)if([0,1,2,3].every(d=>P[m].s[(d-r+4)%4]===want[d]))return {m,r};return null}
+function opd(J){
+ if(!J||!Array.isArray(J.rects)||!Array.isArray(J.doors))throw Error('This doesn’t look like a One Page Dungeon export: it needs rects and doors.');
+ const log=[],D=J.doors,dk=new Map(D.map(d=>[d.x+','+d.y,d]));
+ const rooms=J.rects.filter(r=>!(r.w===1&&r.h===1&&dk.has(r.x+','+r.y)));
+ const all=[...J.rects,...D.map(d=>({x:d.x,y:d.y,w:1,h:1}))];
+ const minX=Math.min(...all.map(r=>r.x)),minY=Math.min(...all.map(r=>r.y)),maxX=Math.max(...all.map(r=>r.x+r.w-1)),maxY=Math.max(...all.map(r=>r.y+r.h-1));
+ if(maxX-minX>60||maxY-minY>60)throw Error('This export is larger than 60 squares across; too big to draw here.');
+ const ox=-minX,oy=-minY,L={cols:maxX-minX+1,rows:maxY-minY+1,org:[ox,oy],mods:[],props:[],pillars:[],water:[],keys:[],levers:[],labels:[],goals:[],from:null,log};
+ const floor=new Map();rooms.forEach((r,i)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)floor.set(x+','+y,i)});
+ const DI=v=>v.y<0?0:v.x>0?1:v.y>0?2:3;
+ rooms.forEach((r,i)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){
+  const want=[0,1,2,3].map(d=>{const k=(x+DX[d])+','+(y+DY[d]),dd=dk.get(k);return floor.get(k)===i?'o':dd&&(DI(dd.dir)%2===d%2)?'o':'w'});
+  const f=fitIn(FIT,want)||fitIn(['corr_straight','corr_corner','corr_tee'],want)||fitIn(['alcove'],want);
+  if(f)L.mods.push({...f,x:x+ox,y:y+oy});else log.push(`No kit piece fits (${x}, ${y}); left empty`)}
+  L.goals.push([Math.floor(r.x+r.w/2)+ox,Math.floor(r.y+r.h/2)+oy])});
+ for(const d of D){const di=DI(d.dir),a=floor.has((d.x+DX[di])+','+(d.y+DY[di])),b=floor.has((d.x-DX[di])+','+(d.y-DY[di])),x=d.x+ox,y=d.y+oy;
+  if(a&&b){if(d.type===0)L.mods.push({m:'corr_straight',x,y,r:di%2});else L.mods.push({m:'door_neck',x,y,r:di%2,k:KIND[d.type]||'door'});if(d.type===9)log.push(`Steps at (${d.x}, ${d.y}): height change not modelled`)}
+  else if(!a&&!b)log.push(`Door at (${d.x}, ${d.y}) touches no room; skipped`);
+  else{const rd=a?di:(di+2)%4;if(d.type===3||d.type===8){L.mods.push({m:'stair',x,y,r:(rd+2)%4});if(d.type===3&&!L.from)L.from=[x,y]}else{log.push(`Door at (${d.x}, ${d.y}) has a room on one side only`);L.mods.push({m:'door_neck',x,y,r:di%2,k:KIND[d.type]||'door'})}}}
+ for(const c of J.columns||[])L.pillars.push([c.x+ox,c.y+oy]);
+ for(const w of J.water||[]){if(floor.has(w.x+','+w.y))L.water.push([w.x+ox,w.y+oy]);else log.push(`Water square (${w.x}, ${w.y}) lies outside every room; dropped`)}
+ for(const n of J.notes||[]){if(!n.pos)continue;L.labels.push([String(n.ref??''),n.pos.x+ox-.5,n.pos.y+oy-.5]);const at={x:Math.floor(n.pos.x)+ox,y:Math.floor(n.pos.y)+oy,opens:null};if(/\bkeys?\b/i.test(n.text||''))L.keys.push(at);else if(/\blevers?\b/i.test(n.text||''))L.levers.push(at)}
+ if(D.filter(d=>d.type===5).length>1&&L.keys.length)log.push('The export doesn’t say which key opens which lock, so each lock is assumed to need every key; this can report false problems');
+ if(!L.from){L.from=L.goals[0]||[0,0];log.push('No entrance stairs; the route starts in the first room')}
+ if(!/^1\./.test(String(J.version||'')))log.push(`Export version ${J.version||'missing'} is untested`);
+ log.unshift(`Imported ${rooms.length} rooms, ${D.length} door squares, ${L.pillars.length} columns and ${L.water.length} water squares from export version ${J.version||'?'}.`);
+ return L;
+}
+const LAY={demo,nave,basilica:()=>opd(BASILICA)};
+const LN={demo:'Two‑room',nave:'Test hall',basilica:'Basilica',custom:'Your export'};
+const at=(L,x,y)=>L.mods.find(p=>expand(p).some(c=>c.x===x&&c.y===y));
+const FX=[
+ {id:'valid',lay:'demo',name:'Valid',change:'Two rooms, a corridor with a T‑junction and a bend, three doors, a cubby with a console in its slot, and a walk‑in alcove.',expect:[],mod:L=>L},
+ {id:'gap',lay:'demo',name:'Missing piece',change:'Corridor piece G2 removed.',expect:['gaps'],mod:L=>{L.mods=L.mods.filter(p=>!(p.x===6&&p.y===1));return L}},
+ {id:'overlap',lay:'demo',name:'Overlap',change:'A room floor also placed on F3.',expect:['overlaps'],mod:L=>{L.mods.push({m:'room_floor',x:5,y:2,r:0});return L}},
+ {id:'rot',lay:'demo',name:'Wrong rotation',change:'Corridor E2 rotated to run north–south.',expect:['joins','gaps','route'],mod:L=>{at(L,4,1).r=0;return L}},
+ {id:'mismatch',lay:'demo',name:'Door into wall',change:'Room piece I4 swapped from doorway to plain wall.',expect:['joins'],mod:L=>{at(L,8,3).m='room_wall';return L}},
+ {id:'blocked',lay:'demo',name:'Door blocked',change:'A crate placed on I2, just inside a door.',expect:['door'],mod:L=>{L.props.push({p:'crate',x:8,y:1});return L}},
+ {id:'cut',lay:'demo',name:'Route cut',change:'A crate placed in corridor E2.',expect:['route'],mod:L=>{L.props.push({p:'crate',x:4,y:1});return L}},
+ {id:'behind',lay:'demo',name:'Alcove behind cubby',change:'An alcove placed on H3, in the space the cubby needs, facing its back.',expect:['joins','place'],mod:L=>{L.mods.push({m:'alcove',x:7,y:2,r:1});return L}},
+ {id:'cubbyblock',lay:'demo',name:'Cubby blocked',change:'A crate placed on the floor in front of the cubby at I3.',expect:['door'],mod:L=>{L.props.push({p:'crate',x:8,y:2});return L}},
+ {id:'noslot',lay:'demo',name:'Slot with no cubby',change:'A console placed in a slot on J1, a plain wall.',expect:['place'],mod:L=>{L.props.push({p:'console',x:9,y:0,slot:true});return L}},
+ {id:'ivalid',lay:'basilica',name:'As exported',change:'The full export: 15 rooms, 19 door squares of six types, 22 columns, water, two keys and a locked door.',expect:[],mod:L=>L},
+ {id:'igap',lay:'basilica',name:'Missing passage',change:'The open passage at (2, 3), between the nave and the east hall, removed.',expect:['gaps'],mod:L=>{L.mods=L.mods.filter(p=>!(p.x===14&&p.y===12));return L}},
+ {id:'ikey',lay:'basilica',name:'Key behind a lock',change:'The archway at (-11, 9), into the room with key 4, changed to a locked door.',expect:['route'],mod:L=>{at(L,1,18).k='locked';return L}},
+ {id:'iport',lay:'basilica',name:'Portcullis seals the exit',change:'The door at (-5, 1), the only way to room 3, the final room and the exit, changed to a portcullis with no lever anywhere.',expect:['route'],mod:L=>{at(L,7,10).k='portcullis';return L}},
+ {id:'ilever',lay:'basilica',name:'Portcullis with a lever',change:'The same portcullis at (-5, 1), plus a lever in hall 1 that opens it. Passes.',expect:[],mod:L=>{at(L,7,10).k='portcullis';L.levers.push({x:6,y:13,opens:null});return L}},
+ {id:'iseal',lay:'basilica',name:'Room 6 barred',change:'The secret door at (11, -3) changed to bars. Room 6 is sealed off on purpose: reported, but not a failure.',expect:[],mod:L=>{at(L,23,6).k='bars';return L}},
+ {id:'nvalid',lay:'nave',name:'Valid',change:'A pillared hall with an inner‑cornered nave, a 3 × 2 apse, two stairs, and a chain of two locks: room 3 holds the key to room 2, and room 2 holds the key to the apse room.',expect:[],mod:L=>L},
+ {id:'ncorner',lay:'nave',name:'Missing inner corner',change:'The corner post at G15, where the nave widens, swapped for plain floor.',expect:['gaps'],mod:L=>{const p=at(L,6,14);p.m='room_floor';p.r=0;return L}},
+ {id:'npillar',lay:'nave',name:'Pillar on a wall',change:'Hall 1’s first pillar moved one point west, onto the hall’s outer wall.',expect:['place'],mod:L=>{L.pillars[10]=[1,12];return L}},
+ {id:'napse',lay:'nave',name:'Apse turned around',change:'The 3 × 2 apse rotated 180°, so its back wall faces the room.',expect:['joins','gaps'],mod:L=>{at(L,2,1).r=2;return L}},
+ {id:'nchain',lay:'nave',name:'Key behind its own lock',change:'The two keys swapped: the key to room 2 now lies inside room 2.',expect:['route'],mod:L=>{L.keys=[{x:2,y:17,opens:[[2,14]]},{x:2,y:7,opens:[[3,5]]}];return L}},
+ {id:'nneck',lay:'nave',name:'Door passage blocked',change:'A crate dropped in the door passage between hall 1 and room 2.',expect:['door','route'],mod:L=>{L.props.push({p:'crate',x:2,y:14});return L}}
+];
+const CHK=[['joins','Joins','Touching edges match; every doorway has a door socket'],['gaps','Gaps','No open edge or door faces empty space; inside corners have posts'],['overlaps','Overlaps','At most one piece per cell'],['door','Clearance','Doorways, door passages and cubby fronts are free of floor props'],['route','Route','Every exit is reachable; every room is reachable or deliberately sealed; every lock and portcullis can be opened in some order'],['place','Placement','Cubbies have space behind, alcoves open onto rooms, slots hold cubbies, pillars stand clear of walls']];
+
+function run(L){
+ ORG=L.org||null;
+ const R={joins:[],gaps:[],overlaps:[],door:[],route:[],place:[]},bad={edges:[],cells:[],props:[],pillars:[]};
+ const {C,dup}=cmap(L),get=(x,y)=>C.get(x+','+y);
+ for(const [a,b] of dup){R.overlaps.push(`${ref(b.x,b.y)} holds ${a.p.m} and ${b.p.m}`);bad.cells.push([b.x,b.y])}
+ const pk=new Map(L.props.filter(q=>!q.slot).map(q=>[q.x+','+q.y,q])),blockSeen=new Set();
+ const block=(x,y,what)=>{const k=x+','+y,q=pk.get(k);if(q&&!blockSeen.has(k)){blockSeen.add(k);R.door.push(`${q.p} on ${ref(x,y)} blocks ${what}`);bad.props.push(q)}};
+ const kindOf=c=>P[c.p.m].neck?(c.p.k||'door'):null;
+ const pass=(c,d,n,open,ign)=>{if(n.p===c.p)return true;const a=side(c,d);if(!(a!=='w'&&a!=='x'&&a===side(n,(d+2)%4)))return false;for(const z of [c,n]){const k=kindOf(z),zk=z.x+','+z.y;if(k==='bars'&&!ign)return false;if(k==='portcullis'&&!ign&&!(open&&open.has(zk)))return false;if(k==='locked'&&!(open&&open.has(zk)))return false}return true};
+ for(const c of C.values())for(let d=0;d<4;d++){
+  const nx=c.x+DX[d],ny=c.y+DY[d],n=get(nx,ny),a=side(c,d);
+  if(!n){if(a==='o'||a==='d'){R.gaps.push(`${ref(c.x,c.y)} ${DIR[d]}: ${CN[a]} edge faces empty space`);bad.edges.push([c.x,c.y,d])}continue}
+  if(n.p===c.p||d>1)continue;
+  const b=side(n,(d+2)%4);
+  if(a!==b){R.joins.push(`${ref(c.x,c.y)} ${DIR[d]} is ${CN[a]}, ${ref(nx,ny)} ${DIR[(d+2)%4]} is ${CN[b]}`);bad.edges.push([c.x,c.y,d])}
+  else if(a==='d'){const sc=P[c.p.m].sock&&!P[c.p.m].neck,sn=P[n.p.m].sock&&!P[n.p.m].neck;if(!sc&&!sn){R.joins.push(`Doorway ${ref(c.x,c.y)}–${ref(nx,ny)} has no door socket on either side`);bad.edges.push([c.x,c.y,d])}block(c.x,c.y,'a doorway');block(nx,ny,'a doorway')}
+ }
+ for(const c of C.values()){const m=P[c.p.m],d=c.p.r%4;
+  if(fam(c)==='room'&&[0,1,2,3].every(k=>side(c,k)==='o'))for(let k=0;k<4;k++){const need=needPost(C,c,k),has=m.post&&d===k;
+   if(need&&!has){R.gaps.push(`${ref(c.x,c.y)} ${CNR[k]}: inside corner left open; needs room_inner_corner`);bad.cells.push([c.x,c.y])}
+   if(has&&!need){R.place.push(`Corner post on ${ref(c.x,c.y)} stands in open floor`);bad.cells.push([c.x,c.y])}}
+  const nx=c.x+DX[d],ny=c.y+DY[d],n=get(nx,ny);
+  if(m.rec){if(n){R.place.push(`Cubby at ${ref(c.x,c.y)} needs ${ref(nx,ny)} empty; it holds ${n.p.m}`);bad.cells.push([nx,ny])}block(c.x,c.y,'the cubby')}
+  if(m.fam==='alcove'&&n&&fam(n)!=='room'){R.place.push(`Alcove at ${ref(c.x,c.y)} opens onto ${n.p.m}, not a room`);bad.cells.push([c.x,c.y])}
+  if(m.neck){block(c.x,c.y,'the door passage');for(let k=0;k<4;k++)if(side(c,k)==='o')block(c.x+DX[k],c.y+DY[k],'the door passage')}
+ }
+ for(const q of L.props)if(q.slot){const c=get(q.x,q.y);if(!c||!P[c.p.m].rec){R.place.push(`${q.p} on ${ref(q.x,q.y)} is in a slot, but there is no cubby`);bad.props.push(q)}}
+ for(const pl of L.pillars){const [vx,vy]=pl,tl=get(vx-1,vy-1),tr=get(vx,vy-1),bl=get(vx-1,vy),br=get(vx,vy);
+  const ok=tl&&tr&&bl&&br&&[tl,tr,bl,br].every(c=>fam(c)==='room')&&pass(tl,1,tr)&&pass(bl,1,br)&&pass(tl,2,bl)&&pass(tr,2,br);
+  if(!ok){R.place.push(`Pillar at the north‑west corner of ${ref(vx,vy)} is not on open floor inside one room`);bad.pillars.push(pl)}}
+ const goals=L.goals.map(g=>g.slice());
+ for(const c of C.values())if([0,1,2,3].some(d=>side(c,d)==='x')&&!goals.some(g=>g[0]===c.x&&g[1]===c.y))goals.push([c.x,c.y]);
+ const [sx,sy]=L.from,ck=c=>c.x+','+c.y,hit=(list,c)=>!list||list.some(([x,y])=>x===c.x&&y===c.y);
+ const bfs=(open,ign)=>{const prev=new Map([[sx+','+sy,null]]),q=[[sx,sy]];while(q.length){const [x,y]=q.shift(),c=get(x,y);if(!c)continue;for(let d=0;d<4;d++){const nx=x+DX[d],ny=y+DY[d],n=get(nx,ny),k=nx+','+ny;if(!n||prev.has(k)||pk.has(k))continue;if(pass(c,d,n,open,ign)){prev.set(k,x+','+y);q.push([nx,ny])}}}return prev};
+ const cells=[...C.values()],locks=cells.filter(c=>kindOf(c)==='locked'),gates=cells.filter(c=>kindOf(c)==='portcullis'),KY=L.keys||[],LV=L.levers||[];
+ const need=lk=>KY.filter(k=>hit(k.opens,lk));
+ const open=new Set();let prev;
+ for(;;){prev=bfs(open);let ch=false;
+  for(const lk of locks)if(!open.has(ck(lk))){const rq=need(lk);if(rq.length&&rq.every(k=>prev.has(ck(k)))){open.add(ck(lk));ch=true}}
+  for(const g of gates)if(!open.has(ck(g))&&LV.some(v=>hit(v.opens,g)&&prev.has(ck(v)))){open.add(ck(g));ch=true}
+  if(!ch)break}
+ for(const lk of locks)if(!open.has(ck(lk))){const rq=need(lk);if(!rq.length)R.route.push(`Locked door at ${ref(lk.x,lk.y)} has no key anywhere`);else for(const k of rq)if(!prev.has(ck(k))){R.route.push(`Locked door at ${ref(lk.x,lk.y)} never opens: its key at ${ref(k.x,k.y)} is only reachable through a locked door`);bad.cells.push([k.x,k.y])}}
+ const S=bfs(open,true),paths=[];R.note=[];
+ const isExit=(x,y)=>{const c=get(x,y);return !!c&&[0,1,2,3].some(d=>side(c,d)==='x')};
+ for(const [gx,gy] of goals){let k=gx+','+gy;if(!prev.has(k)){if(isExit(gx,gy))R.route.push(`Exit at ${ref(gx,gy)} can't be reached${S.has(k)?': a portcullis or bars seal it off':''}`);else if(S.has(k))R.note.push(`${ref(gx,gy)} is sealed off by a portcullis or bars, on purpose`);else R.route.push(`${ref(gx,gy)} can't be reached from ${ref(sx,sy)}`);continue}const pth=[];while(k){pth.unshift(k.split(',').map(Number));k=prev.get(k)}paths.push(pth)}
+ return {R,bad,paths,goals};
+}
+
+/* drawing */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cellSVG(c,x0,y0,s,nb){
+ const m=P[c.p.m],f=m.fam,t=Math.max(2.5,s*.09),sd=[0,1,2,3].map(d=>side(c,d)),fd=c.p.r%4;
+ const pt=(d,u,v)=>d===0?[x0+u*s,y0+v*s]:d===1?[x0+s-v*s,y0+u*s]:d===2?[x0+(1-u)*s,y0+s-v*s]:[x0+v*s,y0+(1-u)*s];
+ const ln=(a,b,w=t,da)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--ink)" stroke-width="${w}" stroke-linecap="${da?'butt':'square'}"${da?` stroke-dasharray="${da}"`:''}/>`;
+ const poly=(ps,fl)=>`<polygon points="${ps.map(q=>q.join(',')).join(' ')}" fill="${fl}"/>`;
+ const door=(d,v)=>{const th=Math.max(1.5,t*.45);return ln(pt(d,.08,v),pt(d,.2,v))+ln(pt(d,.8,v),pt(d,.92,v))+ln(pt(d,.24,v),pt(d,.47,v),th)+ln(pt(d,.53,v),pt(d,.76,v),th)};
+ if(f==='alcove'){const Q=(u,v)=>pt(fd,u,v);return poly([Q(.1,0),Q(.9,0),Q(.9,.9),Q(.1,.9)],'var(--floor)')+ln(Q(.1,0),Q(.1,.9))+ln(Q(.9,0),Q(.9,.9))+ln(Q(.1,.9),Q(.9,.9))+ln(Q(0,0),Q(.1,0))+ln(Q(.9,0),Q(1,0))}
+ if(f==='stair'){const Q=(u,v)=>pt(fd,u,v);let o=poly([Q(.1,0),Q(.9,0),Q(.9,1),Q(.1,1)],'var(--corr)')+ln(Q(.1,0),Q(.1,1))+ln(Q(.9,0),Q(.9,1));for(let j=0;j<5;j++)o+=ln(Q(.2+j*.05,.12+j*.12),Q(.8-j*.05,.12+j*.12),1.5);return o}
+ if(f==='corridor'){const i=s*.1;
+  let o=`<rect x="${x0+i}" y="${y0+i}" width="${s-2*i}" height="${s-2*i}" fill="var(--corr)"/>`;
+  for(let d=0;d<4;d++){if(sd[d]==='w'){o+=ln(pt(d,.1,.1),pt(d,.9,.1))}else{o+=poly([pt(d,.1,0),pt(d,.9,0),pt(d,.9,.1),pt(d,.1,.1)],'var(--corr)')+ln(pt(d,.1,0),pt(d,.1,.1))+ln(pt(d,.9,0),pt(d,.9,.1))}}
+  if(m.neck){const od=[0,1,2,3].find(d=>sd[d]==='o'),dd=(od+1)%4,k=c.p.k||'door',th=Math.max(1.5,t*.45),posts=ln(pt(dd,.08,.5),pt(dd,.2,.5))+ln(pt(dd,.8,.5),pt(dd,.92,.5));
+   if(k==='arch')o+=posts;
+   else if(k==='portcullis'||k==='bars')o+=posts+ln(pt(dd,.22,.5),pt(dd,.78,.5),t*.8,`${th} ${th*1.4}`);
+   else if(k==='secret')o+=posts+ln(pt(dd,.24,.5),pt(dd,.76,.5),th,'3 3');
+   else{o+=door(dd,.5);if(k==='locked'){const [cx,cy]=pt(dd,.5,.5);o+=`<circle cx="${cx}" cy="${cy}" r="${Math.max(2.5,s*.07)}" fill="var(--ink)"/>`}}}
+  return o}
+ const i=s*.05,L=sd[3]==='w'?i:0,Rr=sd[1]==='w'?i:0,T=sd[0]==='w'?i:0,B=sd[2]==='w'?i:0;
+ let o=`<rect x="${x0+L}" y="${y0+T}" width="${s-L-Rr}" height="${s-T-B}" fill="var(--floor)"/>`;
+ const seg=(d,a,b)=>ln(pt(d,a,.05),pt(d,b,.05));
+ for(let d=0;d<4;d++){const v=sd[d];
+  if(v==='w'&&m.rec&&d===fd){o+=poly([pt(d,.2,.05),pt(d,.8,.05),pt(d,.8,-.3),pt(d,.2,-.3)],'var(--floor)')+seg(d,0,.2)+seg(d,.8,1)+ln(pt(d,.2,.05),pt(d,.2,-.3))+ln(pt(d,.2,-.3),pt(d,.8,-.3))+ln(pt(d,.8,-.3),pt(d,.8,.05));continue}
+  if(v==='w'){const pre=sd[(d+3)%4],post=sd[(d+1)%4];const a=(d===0||d===3?pre:post)==='w'?.05:0,b=1-((d===0||d===3?post:pre)==='w'?.05:0);o+=seg(d,a,b)}
+  if(v==='d'){const n=nb&&nb(d);if(!(n&&P[n.p.m].sock&&!P[n.p.m].neck&&(d===0||d===3)))o+=door(d,.05)}
+ }
+ if(m.post){const k=fd,ps=Math.max(5,s*.15),px=k<2?x0+s-ps:x0,py=k===0||k===3?y0:y0+s-ps;o+=`<rect x="${px}" y="${py}" width="${ps}" height="${ps}" fill="var(--ink)"/>`}
+ return o;
+}
+function arcSVG(p,X,Y,s){const [w,h]=dims(p.m),r=p.r,g=(lx,ly)=>{const [a,b]=r===0?[lx,ly]:r===1?[h-ly,lx]:r===2?[w-lx,h-ly]:[ly,w-lx];return [X+a*s,Y+b*s]};let o='';for(const R of [1.35,1.0]){const ps=[];for(let j=0;j<=24;j++){const an=Math.PI*j/24;ps.push(g(1.5+R*Math.cos(an),R*Math.sin(an)))}o+=`<polyline points="${ps.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`}return o}
+function pieceSVG(L,C,s,ox,oy){let o='';const seen=new Set();
+ for(const p of L.mods){for(const c of expand(p)){const k=c.x+','+c.y;if(seen.has(k))continue;seen.add(k);o+=cellSVG(c,ox+c.x*s,oy+c.y*s,s,d=>C&&C.get((c.x+DX[d])+','+(c.y+DY[d])))}
+  if(P[p.m].arc)o+=arcSVG(p,ox+p.x*s,oy+p.y*s,s)}
+ return o}
+const svg=document.getElementById('plan'),fig=document.getElementById('fig');
+let cur='ivalid',L=null,last=null;
+function load(id){cur=id;const f=FX.find(f=>f.id===id);L=f.mod(LAY[f.lay]());fig.style.aspectRatio=`${L.cols+.6}/${L.rows+.6}`;update()}
+function ppos(q,ox,oy,s){const c=q.slot&&at(L,q.x,q.y);if(c&&P[c.m].rec){const d=c.r%4,x0=ox+q.x*s,y0=oy+q.y*s,u=.5,v=-.15;return [d===0?x0+u*s:d===1?x0+s-v*s:d===2?x0+(1-u)*s:x0+v*s,d===0?y0+v*s:d===1?y0+u*s:d===2?y0+s-v*s:y0+(1-u)*s,d%2]}return [ox+q.x*s+s/2,oy+q.y*s+s/2,0]}
+function draw(){
+ if(!L)return;
+ const W=svg.clientWidth,H=svg.clientHeight,lab=W>=520,m=lab?24:6,COLS=L.cols,ROWS=L.rows;
+ const s=Math.min((W-m-6)/COLS,(H-m-6)/ROWS),ox=m+((W-m-6)-COLS*s)/2,oy=m+((H-m-6)-ROWS*s)/2;
+ const {bad,paths}=last,{C}=cmap(L);let o='';
+ for(let x=0;x<=COLS;x++)o+=`<line x1="${ox+x*s}" y1="${oy}" x2="${ox+x*s}" y2="${oy+ROWS*s}" stroke="var(--rule)" stroke-width="1"/>`;
+ for(let y=0;y<=ROWS;y++)o+=`<line x1="${ox}" y1="${oy+y*s}" x2="${ox+COLS*s}" y2="${oy+y*s}" stroke="var(--rule)" stroke-width="1"/>`;
+ const G=L.org,stp=s<30?2:1;
+ if(lab){for(let x=0;x<COLS;x+=stp)o+=`<text x="${ox+x*s+s/2}" y="${oy-8}" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Geist Mono,monospace">${G?x-G[0]:LET[x]}</text>`;for(let y=0;y<ROWS;y+=stp)o+=`<text x="${ox-6}" y="${oy+y*s+s/2+4}" text-anchor="end" font-size="13" fill="var(--mute)" font-family="Geist Mono,monospace">${G?y-G[1]:y+1}</text>`}
+ o+=pieceSVG(L,C,s,ox,oy);
+ for(const {x,y} of L.levers||[]){const cx=ox+x*s+s*.28,cy=oy+y*s+s*.68,r=Math.max(3,s*.09);o+=`<rect x="${cx-r}" y="${cy}" width="${2*r}" height="${r*.8}" fill="var(--ink)"/><line x1="${cx}" y1="${cy}" x2="${cx+r*1.2}" y2="${cy-r*2}" stroke="var(--ink)" stroke-width="2"/><circle cx="${cx+r*1.2}" cy="${cy-r*2}" r="${r*.5}" fill="var(--ink)"/>`}
+ for(const [x,y] of L.water||[])o+=`<rect x="${ox+x*s+s*.06}" y="${oy+y*s+s*.06}" width="${s*.88}" height="${s*.88}" rx="${s*.2}" fill="var(--water)"/>`;
+ for(const {x,y} of L.keys||[]){const cx=ox+x*s+s*.8,cy=oy+y*s+s*.55,r=Math.max(3,s*.09);o+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${cx} ${cy+r}v${r*2.4}m0 ${-r*.9}h${r}" stroke="var(--ink)" stroke-width="2" fill="none"/>`}
+ for(const [tx,x,y] of L.labels)o+=`<text x="${ox+x*s+s/2}" y="${oy+y*s+s/2-s*.28}" text-anchor="middle" font-size="${Math.max(15,s*.5)}" font-weight="700" fill="var(--ink)">${esc(tx)}</text>`;
+ for(const q of L.props){const [cx,cy,vert]=ppos(q,ox,oy,s),a=s*(q.slot?.12:.17);
+  o+=vert&&q.p==='console'?`<g transform="rotate(90 ${cx} ${cy})">`:'';
+  o+=q.p==='crate'?`<rect x="${cx-a}" y="${cy-a}" width="${2*a}" height="${2*a}" rx="2" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><path d="M${cx-a} ${cy-a}L${cx+a} ${cy+a}M${cx+a} ${cy-a}L${cx-a} ${cy+a}" stroke="var(--ink)" stroke-width="1.5"/>`:`<rect x="${cx-a*1.3}" y="${cy-a*.6}" width="${2.6*a}" height="${1.2*a}" rx="2" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><line x1="${cx-a*.8}" y1="${cy}" x2="${cx+a*.8}" y2="${cy}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  o+=vert&&q.p==='console'?'</g>':''}
+ for(const [vx,vy] of L.pillars){const cx=ox+vx*s,cy=oy+vy*s;o+=`<circle cx="${cx}" cy="${cy}" r="${Math.max(4,s*.15)}" fill="var(--ink)"/><circle cx="${cx}" cy="${cy}" r="${Math.max(1.5,s*.05)}" fill="var(--panel)"/>`}
+ for(const pth of paths)o+=`<polyline class="route" points="${pth.map(([x,y])=>`${ox+x*s+s/2},${oy+y*s+s/2}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const [sx,sy]=L.from;
+ for(const [gx,gy] of last.goals)o+=`<circle cx="${ox+gx*s+s/2}" cy="${oy+gy*s+s/2}" r="${Math.max(5,s*.11)}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+ o+=`<circle cx="${ox+sx*s+s/2}" cy="${oy+sy*s+s/2}" r="${Math.max(5,s*.1)}" fill="var(--ink)"/>`;
+ for(const [x,y] of bad.cells)o+=`<rect x="${ox+x*s+2}" y="${oy+y*s+2}" width="${s-4}" height="${s-4}" fill="none" stroke="var(--or)" stroke-width="3" stroke-dasharray="6 4"/>`;
+ for(const [x,y,d] of bad.edges){const x0=ox+x*s,y0=oy+y*s,p=d===0?[x0,y0,x0+s,y0]:d===2?[x0,y0+s,x0+s,y0+s]:d===3?[x0,y0,x0,y0+s]:[x0+s,y0,x0+s,y0+s];
+  o+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="var(--or)" stroke-width="${Math.max(4,s*.09)}" stroke-linecap="round"/><circle cx="${(p[0]+p[2])/2}" cy="${(p[1]+p[3])/2}" r="${Math.max(5,s*.08)}" fill="var(--or)"/>`}
+ for(const q of bad.props){const [cx,cy]=ppos(q,ox,oy,s);o+=`<circle cx="${cx}" cy="${cy}" r="${s*(q.slot?.22:.32)}" fill="none" stroke="var(--or)" stroke-width="3"/>`}
+ for(const [vx,vy] of bad.pillars)o+=`<circle cx="${ox+vx*s}" cy="${oy+vy*s}" r="${Math.max(9,s*.3)}" fill="none" stroke="var(--or)" stroke-width="3"/>`;
+ svg.innerHTML=o;svg._g={ox,oy,s};
+}
+const failed=R=>CHK.map(c=>c[0]).filter(k=>R[k].length);
+function update(){
+ last=run(L);const f=FX.find(f=>f.id===cur),fl=failed(last.R),edited=JSON.stringify(L)!==JSON.stringify(f.mod(LAY[f.lay]()));
+ document.getElementById('fxname').textContent=LN[f.lay]+': '+f.name+(edited?' (edited)':'');
+ const lg=document.getElementById('fxlog');lg.innerHTML='';for(const t of L.log||[]){const li=document.createElement('li');li.textContent=t;lg.appendChild(li)}
+ document.getElementById('fxchange').textContent=edited?'You rotated pieces; the checks below reflect your edits.':f.change;
+ const sum=document.getElementById('sum');sum.textContent=fl.length?`${fl.length} of ${CHK.length} checks fail`:`All ${CHK.length} checks pass`;sum.className='st '+(fl.length?'fail':'pass');
+ document.getElementById('checks').innerHTML=CHK.map(([k,n,d])=>{const e=last.R[k];return `<div class="chk"><h3><span>${n}</span><span class="st ${e.length?'fail':'pass'}">${e.length?'Fail':'Pass'}</span></h3>${e.length?`<ul>${e.slice(0,4).map(m=>`<li class="mono" style="font-size:13px">${esc(m)}</li>`).join('')}${e.length>4?`<li>and ${e.length-4} more</li>`:''}</ul>`:`<p class="d">${d}</p>`}${k==='route'&&last.R.note&&last.R.note.length?`<ul class="mute" style="font-size:13px">${last.R.note.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}</div>`}).join('');
+ for(const b of document.querySelectorAll('.fxg button'))b.setAttribute('aria-pressed',b.dataset.id===cur);
+ draw();
+}
+for(const [el,lay] of [['fxd','demo'],['fxb','basilica'],['fxn','nave'],['fxc','custom']]){const g=document.getElementById(el);g.insertAdjacentHTML('beforeend',FX.filter(f=>f.lay===lay).map(f=>`<button data-id="${f.id}">${f.name}</button>`).join(''));g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(b.dataset.id)})}
+document.getElementById('impgo').addEventListener('click',()=>{const msg=document.getElementById('impmsg');try{const J=JSON.parse(document.getElementById('imp').value);const T=opd(J);LAY.custom=()=>opd(J);
+ const i=FX.findIndex(f=>f.id==='cvalid');if(i>=0)FX.splice(i,1);FX.push({id:'cvalid',lay:'custom',name:'As exported',change:J.title?`“${String(J.title)}”, as exported.`:'As exported.',expect:[],mod:L=>L});
+ const g=document.getElementById('fxc');g.hidden=false;g.querySelectorAll('button').forEach(b=>b.remove());const b=document.createElement('button');b.dataset.id='cvalid';b.textContent='As exported';g.appendChild(b);
+ msg.textContent=`Imported ${T.cols} × ${T.rows} squares. Shown in the plan above.`;load('cvalid');document.getElementById('fig').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){msg.textContent='Could not import: '+e.message}});
+document.getElementById('reset').addEventListener('click',()=>load(cur));
+svg.addEventListener('click',e=>{const g=svg._g;if(!g)return;const r=svg.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-g.ox)/g.s),y=Math.floor((e.clientY-r.top-g.oy)/g.s);const p=at(L,x,y);if(p){p.r=(p.r+1)%4;update()}});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+document.querySelector('#ptab tbody').innerHTML=Object.entries(P).map(([k,v])=>{const [w,h]=dims(k),G={mods:[{m:k,x:0,y:0,r:0}]},S=44;
+ const sides=v.sides?['N','E','S','W'].map((n,d)=>{const cells=d%2?h:w,a=[];for(let i=0;i<cells;i++){const u=d===0||d===2?i:d===1?w-1:0,vv=d===1||d===3?i:d===0?0:h-1;a.push(CN[v.sides(u,vv,d)])}return a.join('/')}).join(' · '):[...v.s].map(c=>CN[c]).join(' · ');
+ return `<tr><td><svg class="glyph" style="width:${52*(w*S+20)/(S+20)}px;height:${52*(h*S+20)/(S+20)}px" viewBox="-10 -10 ${w*S+20} ${h*S+20}">${pieceSVG(G,null,S,0,0)}</svg></td><td><code>${k}</code></td><td>${v.fam}</td><td data-l="Connectors">${sides}</td><td>${v.job}</td></tr>`}).join('');
+
+function manifest(lay){const V=LAY[lay](),js=[];
+ js.push('{\n  "kit": "interior-blockout",\n  "version": 2,\n  "grid": { "cell_ft": 5, "wall_h_ft": 10, "wall_t_ft": 0.5, "units": "ft", "file_units": "m", "ft_to_m": 0.3048, "up": "Z", "origin": "first-cell-centre-floor" },');
+ js.push('  "connectors": ["open", "wall", "door", "exit"],\n  "rules": [\n    "touching edges must match; wall and exit may face empty space",\n    "door edge: at least one side has a door socket; if both, the north or west piece holds it",\n    "inside corner where two room walls meet: needs a corner post",\n    "recess: cell behind is empty",\n    "alcove: mouth opens onto a room piece",\n    "slotted prop: cell holds a recess piece",\n    "pillar: on a grid point, open floor of one room on all four sides"\n  ],\n  "pieces": {');
+ js.push(Object.entries(P).map(([k,v])=>{const [w,h]=dims(k);let sd;if(v.sides){const e=d=>{const n=d%2?h:w,a=[];for(let i=0;i<n;i++){const u=d===0||d===2?i:d===1?w-1:0,vv=d===1||d===3?i:d===0?0:h-1;a.push(`"${CN[v.sides(u,vv,d)]}"`)}return `[${a.join(', ')}]`};sd=`"edges": { ${DN.map((n,d)=>`"${n}": ${e(d)}`).join(', ')} }`}else sd=`"sides": { ${[...v.s].map((c,i)=>`"${DN[i]}": "${CN[c]}"`).join(', ')} }`;
+  return `    "${k}": { "family": "${v.fam}", "footprint": [${w}, ${h}], ${sd}${v.x?', '+v.x:''} }`}).join(',\n'));
+ js.push('  },\n  "parts": {\n    "door_assembly": { "frame": 1, "leaves": 2, "motion": "slide", "clearance_cells": 1 },\n    "pillar": { "diameter_m": 0.6, "placement": "grid point" }\n  },\n  "props": {\n    "crate": { "placement": ["floor"] },\n    "console": { "placement": ["floor", "slot"] }\n  },\n  "layout": {\n    "size": ['+V.cols+', '+V.rows+'],\n    "modules": [');
+ js.push(V.mods.map(p=>`      { "piece": "${p.m}", "cell": [${p.x}, ${p.y}], "rot": ${p.r}${p.k?`, "assembly": "${p.k}"`:''} }`).join(',\n'));
+ js.push('    ],\n    "props": [');
+ js.push(V.props.map(q=>`      { "prop": "${q.p}", "cell": [${q.x}, ${q.y}], "placement": "${q.slot?'slot':'floor'}" }`).join(',\n'));
+ js.push(`    ],${V.water&&V.water.length?`\n    "water": [${V.water.map(p=>`[${p}]`).join(', ')}],`:''}${['keys','levers'].map(t=>V[t]&&V[t].length?`\n    "${t}": [${V[t].map(k=>`{ "cell": [${k.x}, ${k.y}], "opens": ${k.opens?`[${k.opens.map(p=>`[${p}]`).join(', ')}]`:'"any"'} }`).join(', ')}],`:'').join('')}\n    "pillars": [${V.pillars.map(p=>`[${p}]`).join(', ')}],\n    "route": { "from": [${V.from}], "goals": [${V.goals.map(g=>`[${g}]`).join(', ')}], "exits": "every exit edge is a goal" }\n  }\n}`);
+ return js.join('\n')}
+let JS='';const jd=document.getElementById('jd'),jn=document.getElementById('jn'),jb=document.getElementById('jb');
+const showJ=lay=>{JS=manifest(lay);document.getElementById('json').textContent=JS;jd.setAttribute('aria-pressed',lay==='demo');jn.setAttribute('aria-pressed',lay==='nave');jb.setAttribute('aria-pressed',lay==='basilica')};
+jd.addEventListener('click',()=>showJ('demo'));jn.addEventListener('click',()=>showJ('nave'));jb.addEventListener('click',()=>showJ('basilica'));showJ('demo');
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(JS);e.target.textContent='Copied'}catch(_){e.target.textContent='Copy blocked; select the text'}setTimeout(()=>e.target.textContent='Copy JSON',2000)});
+
+const nm=Object.fromEntries(CHK.map(c=>[c[0],c[1]])),ord=k=>CHK.findIndex(c=>c[0]===k);
+const results=FX.map(f=>({f,got:failed(run(f.mod(LAY[f.lay]())).R)}));
+document.querySelector('#ttab tbody').innerHTML=results.map(({f,got})=>{const ok=got.join()===[...f.expect].sort((a,b)=>ord(a)-ord(b)).join();
+ return `<tr><td data-l="Layout">${LN[f.lay]}: ${f.name}</td><td data-l="Change">${f.change}</td><td data-l="Should fail">${f.expect.map(k=>nm[k]).join(', ')||'Nothing'}</td><td data-l="Did fail">${got.map(k=>nm[k]).join(', ')||'Nothing'}</td><td data-l="Verdict" class="${ok?'yes':'no'}">${ok?(f.expect.length?'Caught':'Passes'):'Mismatch'}</td></tr>`}).join('');
+window._fx=results.map(r=>[r.f.id,r.got.join(),r.f.expect.join()]);
+load('ivalid');
+}
+</script>
+</body>
+</html>
